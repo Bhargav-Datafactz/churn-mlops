@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+mlflow.db
+mlruns/
+mlartifacts/
+*.egg-info/
+.dvc/cache/
+.dvc/tmp/

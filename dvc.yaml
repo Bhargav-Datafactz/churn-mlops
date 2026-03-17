@@ -1,0 +1,29 @@
+stages:
+  preprocess:
+    cmd: python3 src/preprocess.py
+    deps:
+      - src/preprocess.py
+      - data/churn.csv
+    params:
+      - preprocess
+    outs:
+      - data/prepared
+  train:
+    cmd: python3 src/train.py
+    deps:
+      - src/train.py
+      - data/prepared
+    params:
+      - train
+    outs:
+      - models/model.pkl:
+          cache: false
+  evaluate:
+    cmd: python3 src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/model.pkl
+      - data/prepared
+    metrics:
+      - metrics/metrics.json:
+          cache: false

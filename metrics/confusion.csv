@@ -1,0 +1,5 @@
+actual,predicted,count
+no_churn,no_churn,486
+no_churn,churn,143
+churn,no_churn,204
+churn,churn,167

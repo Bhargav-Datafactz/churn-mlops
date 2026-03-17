@@ -1,0 +1,46 @@
+name: Churn ML Pipeline CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "params.yaml", "requirements.txt"]
+  workflow_dispatch:
+
+jobs:
+  test-and-train:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    - name: Generate data
+      run: python3 src/generate_data.py
+    - name: Train pipeline
+      run: dvc repro
+    - name: Validate model
+      run: |
+        ACC=$(python -c "import json; print(json.load(open('metrics/metrics.json'))['accuracy'])")
+        AUC=$(python -c "import json; print(json.load(open('metrics/metrics.json'))['roc_auc'])")
+        echo "Accuracy: $ACC | ROC-AUC: $AUC"
+        python -c "assert $AUC >= 0.65, f'ROC-AUC {$AUC} below 0.65 threshold'"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: trained-model
+        path: |
+          models/model.pkl
+          metrics/metrics.json
+
+  build-docker:
+    needs: test-and-train
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: trained-model
+        path: .
+    - name: Build Docker image
+      run: docker build -t churn-api:${{ github.sha }} .
